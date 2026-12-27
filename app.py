@@ -148,6 +148,7 @@ def home():
 
 
 
+
 @app.route("/scamlens", methods=["GET", "POST"])
 def scamlens():
     result = ""
@@ -155,22 +156,50 @@ def scamlens():
     if request.method == "POST":
         message = request.form.get("message", "").lower()
 
-        keywords = [
-            "urgent", "otp", "bank account", "click here",
-            "lottery", "prize", "password", "send money",
-            "free gift", "verify account",
-            "account blocked", "registration fee",
-            "claim your prize", "won 10 lakh",
-            "suspended account", "update kyc",
-            "verify now", "limited time",
-            "bank details", "credit card"
+        high_keywords = [
+            "share otp",
+            "send otp",
+            "account blocked",
+            "bank account suspended",
+            "password expired",
+            "send money immediately",
+            "verify your bank",
+            "claim your prize",
+            "urgent payment"
         ]
 
-        found = [word for word in keywords if word in message]
+        medium_keywords = [
+            "urgent",
+            "lottery",
+            "free gift",
+            "click here",
+            "registration fee",
+            "verify account",
+            "limited time",
+            "won 10 lakh"
+        ]
 
-        scan_result = "Suspicious" if found else "No Listed Indicators"
+        high_found = [
+            word for word in high_keywords if word in message
+        ]
 
-        # Save scan result in database
+        medium_found = [
+            word for word in medium_keywords if word in message
+        ]
+
+        if high_found:
+            risk = "HIGH"
+            scan_result = "HIGH Risk"
+        elif len(medium_found) >= 2:
+            risk = "MEDIUM"
+            scan_result = "MEDIUM Risk"
+        elif medium_found:
+            risk = "LOW"
+            scan_result = "LOW Risk"
+        else:
+            risk = "LOW"
+            scan_result = "LOW Risk"
+
         conn = sqlite3.connect("cybershield.db")
         cursor = conn.cursor()
 
@@ -182,25 +211,29 @@ def scamlens():
         conn.commit()
         conn.close()
 
-        if found:
-            result = (
-                "<div class='result'><h3>⚠️ Suspicious Indicators Found</h3>"
-                "Possible scam indicators: " + str(escape(", ".join(found))) +
-                "<p>Never share OTP, passwords or banking details.</p></div>"
-            )
-        else:
-            result = (
-                "<div class='result'><h3>ℹ️ No Listed Indicators Found</h3>"
-                "This does not guarantee that the message is safe.</div>"
-            )
+        result = (
+            "<div class='result'>"
+            "<h3>ScamLens Risk Level: "
+            + risk +
+            "</h3>"
+            "<p>High indicators: "
+            + str(escape(", ".join(high_found) or "None"))
+            + "</p><p>Other indicators: "
+            + str(escape(", ".join(medium_found) or "None"))
+            + "</p>"
+            "<p>Automated result only. Verify suspicious messages "
+            "independently.</p></div>"
+        )
 
     return page("""
-    <h2>🔍 ScamLens - Scam Detection</h2>
-    <p>Paste a suspicious message below.</p>
+    <h2>🔍 ScamLens - Risk Detection</h2>
+    <p>Enter a message to check its risk indicators.</p>
+
     <form method="POST">
         <textarea name="message" rows="5"
-        placeholder="Enter suspicious message..." required></textarea>
-        <br><button type="submit">Check Message</button>
+        placeholder="Enter message..." required></textarea>
+        <br>
+        <button type="submit">Check Risk</button>
     </form>
     """ + result + "<p class='back'><a href='/'>Back Home</a></p>")
 
