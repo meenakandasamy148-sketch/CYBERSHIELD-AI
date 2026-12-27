@@ -229,40 +229,32 @@ def shopsafe():
 
     if request.method == "POST":
         address = request.form.get("url", "").strip()
+
         parsed = urlparse(
             address if "://" in address else "https://" + address
         )
 
-        if not parsed.hostname:
-            result = "<div class='result'>Please enter a valid URL.</div>"
+        hostname = parsed.hostname or ""
+
+        if not hostname or "." not in hostname:
+            result = "<div class='result'>Invalid website address.</div>"
+
+        elif parsed.scheme != "https":
+            result = "<div class='result'>Warning: Website does not use HTTPS.</div>"
+
+        elif "xn--" in hostname.lower():
+            result = "<div class='result'>Warning: Unusual domain format.</div>"
+
         else:
-            warnings = []
-
-            if parsed.scheme != "https":
-                warnings.append("Website does not use HTTPS.")
-
-            if parsed.hostname.startswith("xn--") or "xn--" in parsed.hostname:
-                warnings.append("Unusual internationalized domain name.")
-
-            if any(word in parsed.hostname.lower()
-                   for word in ["login", "verify", "free-gift", "prize"]):
-                warnings.append("Domain contains suspicious words.")
-
-            if warnings:
-                result = (
-                    "<div class='result'><h3>⚠️ Caution</h3><ul><li>" +
-                    "</li><li>".join(str(escape(w)) for w in warnings) +
-                    "</li></ul><p>Verify the website independently.</p></div>"
-                )
-            else:
-                result = (
-                    "<div class='result'><h3>ℹ️ No Basic Warning Found</h3>"
-                    "This is not proof that the website is trustworthy.</div>"
-                )
+            result = (
+                "<div class='result'>"
+                "<h3>No Basic Warning Found</h3>"
+                "This does not guarantee that the website is safe."
+                "</div>"
+            )
 
     return page("""
     <h2>🛒 ShopSafe - Shopping URL Checker</h2>
-    <p>Enter an online shopping website address.</p>
     <form method="POST">
         <input type="text" name="url"
         placeholder="https://example.com" required>
